@@ -114,6 +114,7 @@ public:
     void setEmotePopupBounds(QRect bounds);
 
     void initialize();
+    void addDefaultActivityFeed();
     void save();
     void closeAll();
 

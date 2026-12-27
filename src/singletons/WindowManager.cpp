@@ -941,6 +941,58 @@ void WindowManager::initialize()
             << "Loaded a main window without tabs; creating an empty tab";
         this->mainWindow_->getNotebook().addPage(true);
     }
+
+    this->addDefaultActivityFeed();
+}
+
+// JH Chatterino: make sure an activity feed sits to the right of the chat
+void WindowManager::addDefaultActivityFeed()
+{
+    if (this->appArgs.isFramelessEmbed || this->appArgs.customChannelLayout)
+    {
+        return;
+    }
+
+    auto &notebook = this->mainWindow_->getNotebook();
+    for (int i = 0; i < notebook.getPageCount(); ++i)
+    {
+        auto *page = dynamic_cast<SplitContainer *>(notebook.getPageAt(i));
+        if (page == nullptr)
+        {
+            continue;
+        }
+        for (auto *split : page->getSplits())
+        {
+            if (split->getChannel()->getType() ==
+                Channel::Type::TwitchActivity)
+            {
+                return;  // already there
+            }
+        }
+    }
+
+    auto *page = notebook.getSelectedPage();
+    if (page == nullptr)
+    {
+        return;
+    }
+
+    const MultiChannel::Spec me{
+        .platform = MultiChannel::Platform::Twitch,
+        .name = "jhlionel",
+    };
+
+    if (page->getSplits().empty())
+    {
+        page->appendNewSplit(false)->setChannel(me.resolve());
+    }
+
+    activityfeed::Config config;
+    config.channels = {me};
+    config.disabled = {activityfeed::EventType::Share};  // follows stay on
+
+    page->appendNewSplit(false)->setChannel(
+        IndirectChannel(activityfeed::Feed::create(config)));
 }
 
 void WindowManager::save()
